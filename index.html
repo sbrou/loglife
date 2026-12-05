@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f766e"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#6d28d9"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <title>LogApp</title>
 <style>
-:root{--bg:#f2f5f3;--c:#fff;--t:#14231f;--m:#5f6f6a;--a:#0f766e;--at:#fff;--b:#dce4e0;--r:#c62828}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1513;--c:#16201d;--t:#e6efeb;--m:#93a39d;--a:#3dd6c6;--at:#04201c;--b:#263530;--r:#ff7b72}}
+:root{--bg:#f6f4fa;--c:#fff;--t:#1f1a2e;--m:#6b6682;--a:#6d28d9;--at:#fff;--b:#e3dff0;--r:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#130f1c;--c:#1c1728;--t:#ece8f5;--m:#a29cb8;--a:#a78bfa;--at:#1a0f33;--b:#2f2842;--r:#ff7b72}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding-bottom:76px}
 header{padding:max(16px,env(safe-area-inset-top)) 16px 4px}h1{margin:0;font-size:24px}main{padding:8px 16px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom)}
@@ -20,7 +20,7 @@ button{font:inherit}#ok,.sec,.danger,.pri{border:0;border-radius:10px;padding:12
 #sheet>div{background:var(--c);width:100%;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 h2{margin:0 0 4px;font-size:20px}label,.lb{display:block;margin-top:12px;font-size:14px;color:var(--m)}
 input,textarea,select{width:100%;font:inherit;padding:10px;border:1px solid var(--b);border-radius:10px;background:var(--bg);color:var(--t);margin-top:4px}
-input[type=checkbox]{width:auto;margin-right:8px}input[type=color]{height:44px;padding:2px}
+input[type=checkbox]{width:auto;margin-right:8px}.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.s{width:42px;height:42px;border-radius:50%;border:3px solid transparent;padding:0}.s.on{border-color:var(--t);box-shadow:inset 0 0 0 3px var(--c)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{border:1px solid var(--b);background:var(--bg);color:var(--t);border-radius:18px;padding:8px 14px;min-width:44px}
 .chips button.on{background:var(--a);color:var(--at);border-color:var(--a)}
 .e{display:flex;gap:10px}.dot{width:12px;height:12px;border-radius:50%;margin-top:6px;flex:none}
@@ -38,6 +38,7 @@ const loc=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)
 const fT=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const fD=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 const dur=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' h '+pad(m%60):m+' min'};
+const PAL=[['#dc2626','Rouge'],['#ea580c','Orange'],['#ca8a04','Jaune'],['#16a34a','Vert'],['#0d9488','Turquoise'],['#2563eb','Bleu'],['#7c3aed','Violet'],['#db2777','Rose'],['#78350f','Marron'],['#4b5563','Gris']];
 const typ=id=>S.types.find(t=>t.id==id);let tab='today',filter='',T=null,cur=null;
 function row(e){const t=typ(e.typeId)||{name:'(type supprimé)',color:'#888',fields:[]};
  const d=t.fields.filter(f=>e.values[f.id]!==undefined).map(f=>esc(f.label)+' : '+esc(e.values[f.id])+(f.kind=='scale'?'/'+f.max:'')).join(' · ');
@@ -80,10 +81,10 @@ function saveEntry(){const t=typ(cur.tid),s=new Date($('#s').value).getTime();if
   if(x!==undefined&&x!=='')vals[f.id]=(f.kind=='scale'||f.kind=='number')?+x:x});
  const o={typeId:t.id,start:s,end:en,qty:t.unit&&$('#q').value!==''?+$('#q').value:null,values:vals,note:$('#n').value.trim()};
  if(cur.eid)Object.assign(S.entries.find(x=>x.id==cur.eid),o);else S.entries.push({id:uid(),...o});save();shut();render()}
-function openType(id){const t=id&&typ(id);T=t?JSON.parse(JSON.stringify(t)):{id:uid(),name:'',color:'#0f766e',dur:false,unit:'',fields:[]};T.isNew=!t;T.fields.forEach(f=>{if(f.opts)f.o=f.opts.join(', ')});typeForm()}
+function openType(id){const t=id&&typ(id);T=t?JSON.parse(JSON.stringify(t)):{id:uid(),name:'',color:'#2563eb',dur:false,unit:'',fields:[]};T.isNew=!t;T.fields.forEach(f=>{if(f.opts)f.o=f.opts.join(', ')});typeForm()}
 function typeForm(){const K=[['scale','Intensité (échelle)'],['choice','Liste de choix'],['number','Nombre'],['text','Texte libre']];
  sheet(`<h2>${T.isNew?'Nouveau type':'Modifier le type'}</h2><label>Nom<input data-k="name" value="${esc(T.name)}" placeholder="ex. Café, Migraine, Sieste"></label>
- <label>Couleur<input type="color" data-k="color" value="${T.color}"></label>
+ <div class="lb">Couleur<div class="sw">${PAL.map(([c,n])=>`<button class="s ${T.color==c?'on':''}" style="background:${c}" data-act="color" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('')}</div></div>
  <label><input type="checkbox" data-k="dur" ${T.dur?'checked':''}>Avec un début et une fin (durée)</label>
  <label>Unité de quantité (facultatif)<input data-k="unit" value="${esc(T.unit)}" placeholder="ex. ml, verres, mg"></label><h3>Caractéristiques</h3>
  ${T.fields.map((f,i)=>`<div class="card"><label>Nom<input data-k="label" data-i="${i}" value="${esc(f.label)}" placeholder="ex. Intensité, Aspect"></label>
@@ -108,6 +109,7 @@ document.addEventListener('click',ev=>{if(ev.target.id=='sheet')return shut();co
  if(a=='tab'){tab=b.dataset.t;render()}else if(a=='log')openEntry(id);else if(a=='edit')openEntry(null,id);else if(a=='close')shut();
  else if(a=='stop'){S.entries.find(x=>x.id==id).end=Date.now();save();render()}
  else if(a=='chip'){const on=b.classList.contains('on');b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));if(!on)b.classList.add('on')}
+ else if(a=='color'){T.color=b.dataset.c;b.parentNode.querySelectorAll('.s').forEach(x=>x.classList.toggle('on',x==b))}
  else if(a=='saveentry')saveEntry();
  else if(a=='delentry'){if(confirm('Supprimer cette entrée ?')){S.entries=S.entries.filter(x=>x.id!=cur.eid);save();shut();render()}}
  else if(a=='newtype')openType();else if(a=='edittype')openType(id);
