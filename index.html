@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#6d28d9"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
-<title>LogApp</title>
+<title>LogLife</title>
 <style>
 :root{--bg:#f6f4fa;--c:#fff;--t:#1f1a2e;--m:#6b6682;--a:#6d28d9;--at:#fff;--b:#e3dff0;--r:#c62828}
 @media(prefers-color-scheme:dark){:root{--bg:#130f1c;--c:#1c1728;--t:#ece8f5;--m:#a29cb8;--a:#a78bfa;--at:#1a0f33;--b:#2f2842;--r:#ff7b72}}
@@ -104,7 +104,7 @@ function dl(name,mime,txt){const a=document.createElement('a');a.href=URL.create
 function csv(){const L=[...new Set(S.types.flatMap(t=>t.fields.map(f=>f.label)))],q=x=>{x=String(x??'');return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
  const rows=S.entries.slice().sort((a,b)=>a.start-b.start).map(e=>{const t=typ(e.typeId)||{name:'?',fields:[]};
   return [loc(e.start).slice(0,10),loc(e.start).slice(11),e.end?loc(e.end).replace('T',' '):'',e.end?Math.round((e.end-e.start)/6e4):'',t.name,e.qty??'',t.unit||'',...L.map(l=>{const f=t.fields.find(f=>f.label==l);return f?e.values[f.id]??'':''}),e.note].map(q).join(';')});
- dl('logapp-'+loc(Date.now()).slice(0,10)+'.csv','text/csv;charset=utf-8','\ufeff'+[['Date','Heure','Fin','Durée (min)','Type','Quantité','Unité',...L,'Note'].map(q).join(';'),...rows].join('\r\n'))}
+ dl('loglife-'+loc(Date.now()).slice(0,10)+'.csv','text/csv;charset=utf-8','\ufeff'+[['Date','Heure','Fin','Durée (min)','Type','Quantité','Unité',...L,'Note'].map(q).join(';'),...rows].join('\r\n'))}
 document.addEventListener('click',ev=>{if(ev.target.id=='sheet')return shut();const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
  if(a=='tab'){tab=b.dataset.t;render()}else if(a=='log')openEntry(id);else if(a=='edit')openEntry(null,id);else if(a=='close')shut();
  else if(a=='stop'){S.entries.find(x=>x.id==id).end=Date.now();save();render()}
@@ -116,7 +116,7 @@ document.addEventListener('click',ev=>{if(ev.target.id=='sheet')return shut();co
  else if(a=='addf'){T.fields.push({id:uid(),label:'',kind:'scale',min:1,max:5,lo:'',hi:'',o:''});typeForm()}
  else if(a=='rmf'){T.fields.splice(+b.dataset.i,1);typeForm()}else if(a=='savetype')saveType();
  else if(a=='deltype'){if(confirm('Supprimer ce type et toutes ses entrées ?')){S.types=S.types.filter(x=>x.id!=T.id);S.entries=S.entries.filter(x=>x.typeId!=T.id);save();shut();render()}}
- else if(a=='csv')csv();else if(a=='jsonx')dl('logapp-sauvegarde-'+loc(Date.now()).slice(0,10)+'.json','application/json',JSON.stringify(S));
+ else if(a=='csv')csv();else if(a=='jsonx')dl('loglife-sauvegarde-'+loc(Date.now()).slice(0,10)+'.json','application/json',JSON.stringify(S));
  else if(a=='jsoni')$('#imp').click()});
 document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.k;if(!k||!T)return;const o=el.dataset.i!=null?T.fields[+el.dataset.i]:T;
  o[k]=el.type=='checkbox'?el.checked:el.type=='number'?+el.value:el.value;if(k=='kind')typeForm()});
