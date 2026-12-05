@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<title>LogApp</title>
+<style>
+:root{--bg:#f2f5f3;--c:#fff;--t:#14231f;--m:#5f6f6a;--a:#0f766e;--at:#fff;--b:#dce4e0;--r:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1513;--c:#16201d;--t:#e6efeb;--m:#93a39d;--a:#3dd6c6;--at:#04201c;--b:#263530;--r:#ff7b72}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;padding-bottom:76px}
+header{padding:max(16px,env(safe-area-inset-top)) 16px 4px}h1{margin:0;font-size:24px}main{padding:8px 16px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--m);padding:14px 0;font:inherit;font-size:13px}nav button.on{color:var(--a);font-weight:700}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:12px;margin:8px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.tb{border:0;border-radius:12px;padding:16px 8px;color:#fff;font:inherit;font-weight:700;min-height:68px}
+button{font:inherit}#ok,.sec,.danger,.pri{border:0;border-radius:10px;padding:12px 16px;background:var(--a);color:var(--at)}
+.sec{background:var(--b);color:var(--t)}.danger{background:var(--r);color:#fff}
+.row{display:flex;gap:8px;margin-top:14px}.row>*{flex:1}.row label,.row .lb{margin-top:0}
+#sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;z-index:9}#sheet.open{display:flex}
+#sheet>div{background:var(--c);width:100%;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+h2{margin:0 0 4px;font-size:20px}label,.lb{display:block;margin-top:12px;font-size:14px;color:var(--m)}
+input,textarea,select{width:100%;font:inherit;padding:10px;border:1px solid var(--b);border-radius:10px;background:var(--bg);color:var(--t);margin-top:4px}
+input[type=checkbox]{width:auto;margin-right:8px}input[type=color]{height:44px;padding:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips button{border:1px solid var(--b);background:var(--bg);color:var(--t);border-radius:18px;padding:8px 14px;min-width:44px}
+.chips button.on{background:var(--a);color:var(--at);border-color:var(--a)}
+.e{display:flex;gap:10px}.dot{width:12px;height:12px;border-radius:50%;margin-top:6px;flex:none}
+small,.m{color:var(--m)}h3{font-size:14px;color:var(--m);margin:18px 0 4px;text-transform:capitalize}
+</style></head><body>
+<header><h1 id="ttl"></h1></header><main id="app"></main>
+<nav><button data-act="tab" data-t="today">Aujourd'hui</button><button data-act="tab" data-t="hist">Historique</button><button data-act="tab" data-t="types">Types</button><button data-act="tab" data-t="data">Données</button></nav>
+<div id="sheet"></div><input type="file" id="imp" accept=".json,application/json" hidden>
+<script>
+const K='logapp-v1';let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}S=S||{types:[],entries:[]};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert("Impossible d'enregistrer : stockage plein ou indisponible.")}};
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,10),pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const loc=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fT=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const fD=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const dur=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' h '+pad(m%60):m+' min'};
+const typ=id=>S.types.find(t=>t.id==id);let tab='today',filter='',T=null,cur=null;
+function row(e){const t=typ(e.typeId)||{name:'(type supprimé)',color:'#888',fields:[]};
+ const d=t.fields.filter(f=>e.values[f.id]!==undefined).map(f=>esc(f.label)+' : '+esc(e.values[f.id])+(f.kind=='scale'?'/'+f.max:'')).join(' · ');
+ return `<div class="card e" data-act="edit" data-id="${e.id}"><span class="dot" style="background:${t.color}"></span><div><b>${esc(t.name)}</b> <span class="m">${fT(e.start)}${e.end?' → '+fT(e.end)+' ('+dur(e.end-e.start)+')':t.dur?' → en cours':''}</span>${e.qty!=null?`<div>${e.qty} ${esc(t.unit||'')}</div>`:''}${d?`<div class="m">${d}</div>`:''}${e.note?`<div>${esc(e.note)}</div>`:''}</div></div>`}
+function vToday(){
+ if(!S.types.length)return `<div class="card">Aucun type d'évènement pour l'instant.<div class="row"><button class="pri" data-act="newtype">Créer un type</button></div></div>`;
+ const run=S.entries.filter(e=>e.end==null&&typ(e.typeId)?.dur),day=new Date().toDateString();
+ const td=S.entries.filter(e=>!run.includes(e)&&new Date(e.start).toDateString()==day).sort((a,b)=>b.start-a.start);
+ return run.map(e=>`<div class="card e"><span class="dot" style="background:${typ(e.typeId).color}"></span><div style="flex:1"><b>${esc(typ(e.typeId).name)}</b><div class="m">en cours depuis ${fT(e.start)}</div></div><button class="pri" data-act="stop" data-id="${e.id}">Arrêter</button></div>`).join('')
+ +`<div class="grid">${S.types.map(t=>`<button class="tb" style="background:${t.color}" data-act="log" data-id="${t.id}">${t.dur?'⏱ ':''}${esc(t.name)}</button>`).join('')}</div>`
+ +`<h3>Aujourd'hui (${td.length})</h3>`+(td.map(row).join('')||'<p class="m">Rien de noté pour le moment.</p>')}
+function vHist(){
+ const l=S.entries.filter(e=>!filter||e.typeId==filter).sort((a,b)=>b.start-a.start);let last='';
+ return `<select data-act="filter"><option value="">Tous les types</option>${S.types.map(t=>`<option value="${t.id}" ${filter==t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`
+ +(l.map(e=>{const d=fD(e.start),h=d!=last?`<h3>${d}</h3>`:'';last=d;return h+row(e)}).join('')||'<p class="m">Aucune entrée.</p>')}
+function vTypes(){return S.types.map(t=>`<div class="card e" data-act="edittype" data-id="${t.id}"><span class="dot" style="background:${t.color}"></span><div><b>${esc(t.name)}</b><div class="m">${[t.dur?'durée':'instantané',t.unit?'quantité en '+esc(t.unit):'',t.fields.length?t.fields.map(f=>esc(f.label)).join(', '):''].filter(Boolean).join(' · ')}</div></div></div>`).join('')+`<div class="row"><button class="pri" data-act="newtype">Nouveau type</button></div>`}
+function vData(){return `<div class="card"><b>${S.entries.length}</b> entrées, <b>${S.types.length}</b> types, stockés uniquement sur cet appareil.</div>
+ <div class="row"><button class="pri" data-act="csv">Exporter en CSV</button></div>
+ <div class="row"><button class="sec" data-act="jsonx">Sauvegarde (JSON)</button><button class="sec" data-act="jsoni">Restaurer</button></div>
+ <p class="m">Effacer les données du navigateur supprime tout : fais des sauvegardes régulières. La restauration remplace les données actuelles.</p>`}
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
+ $('#ttl').textContent={today:"Aujourd'hui",hist:'Historique',types:'Types',data:'Données'}[tab];$('#app').innerHTML={today:vToday,hist:vHist,types:vTypes,data:vData}[tab]()}
+const sheet=h=>{$('#sheet').innerHTML='<div>'+h+'</div>';$('#sheet').classList.add('open')};
+const shut=()=>{$('#sheet').classList.remove('open');T=null;cur=null};
+function fieldInput(f,v){const id='f_'+f.id;
+ if(f.kind=='scale'){let b='';for(let i=f.min;i<=f.max;i++)b+=`<button data-act="chip" data-v="${i}" class="${v==i?'on':''}">${i}</button>`;
+  return `<div class="lb">${esc(f.label)}<div class="chips" id="${id}">${b}</div>${f.lo||f.hi?`<small>${esc(f.lo)} … ${esc(f.hi)}</small>`:''}</div>`}
+ if(f.kind=='choice')return `<div class="lb">${esc(f.label)}<div class="chips" id="${id}">${(f.opts||[]).map(o=>`<button data-act="chip" data-v="${esc(o)}" class="${v==o?'on':''}">${esc(o)}</button>`).join('')}</div></div>`;
+ return `<label>${esc(f.label)}<input id="${id}" type="${f.kind=='number'?'number':'text'}" step="any" value="${esc(v??'')}"></label>`}
+function openEntry(tid,eid){const e=eid?S.entries.find(x=>x.id==eid):null,t=typ(e?e.typeId:tid);if(!t)return alert("Ce type n'existe plus.");cur={tid:t.id,eid};const v=e?e.values:{};
+ sheet(`<h2>${esc(t.name)}</h2><label>${t.dur?'Début':'Date et heure'}<input type="datetime-local" id="s" value="${loc(e?e.start:Date.now())}"></label>
+ ${t.dur?`<label>Fin<input type="datetime-local" id="en" value="${e&&e.end?loc(e.end):''}"></label><small>Laisse la fin vide si c'est en cours : tu l'arrêteras depuis l'écran du jour.</small>`:''}
+ ${t.unit?`<label>Quantité (${esc(t.unit)})<input type="number" step="any" id="q" value="${e&&e.qty!=null?e.qty:''}"></label>`:''}
+ ${t.fields.map(f=>fieldInput(f,v[f.id])).join('')}
+ <label>Note<textarea id="n" rows="3">${esc(e?e.note:'')}</textarea></label>
+ <div class="row">${e?'<button class="danger" data-act="delentry">Supprimer</button>':''}<button class="sec" data-act="close">Annuler</button><button id="ok" data-act="saveentry">Enregistrer</button></div>`)}
+function saveEntry(){const t=typ(cur.tid),s=new Date($('#s').value).getTime();if(isNaN(s))return alert('Date ou heure invalide.');
+ let en=null;if(t.dur&&$('#en').value){en=new Date($('#en').value).getTime();if(en<s)return alert('La fin est avant le début.')}
+ const vals={};t.fields.forEach(f=>{const el=$('#f_'+f.id);let x;if(f.kind=='scale'||f.kind=='choice'){const o=el.querySelector('.on');x=o?o.dataset.v:undefined}else x=el.value;
+  if(x!==undefined&&x!=='')vals[f.id]=(f.kind=='scale'||f.kind=='number')?+x:x});
+ const o={typeId:t.id,start:s,end:en,qty:t.unit&&$('#q').value!==''?+$('#q').value:null,values:vals,note:$('#n').value.trim()};
+ if(cur.eid)Object.assign(S.entries.find(x=>x.id==cur.eid),o);else S.entries.push({id:uid(),...o});save();shut();render()}
+function openType(id){const t=id&&typ(id);T=t?JSON.parse(JSON.stringify(t)):{id:uid(),name:'',color:'#0f766e',dur:false,unit:'',fields:[]};T.isNew=!t;T.fields.forEach(f=>{if(f.opts)f.o=f.opts.join(', ')});typeForm()}
+function typeForm(){const K=[['scale','Intensité (échelle)'],['choice','Liste de choix'],['number','Nombre'],['text','Texte libre']];
+ sheet(`<h2>${T.isNew?'Nouveau type':'Modifier le type'}</h2><label>Nom<input data-k="name" value="${esc(T.name)}" placeholder="ex. Café, Migraine, Sieste"></label>
+ <label>Couleur<input type="color" data-k="color" value="${T.color}"></label>
+ <label><input type="checkbox" data-k="dur" ${T.dur?'checked':''}>Avec un début et une fin (durée)</label>
+ <label>Unité de quantité (facultatif)<input data-k="unit" value="${esc(T.unit)}" placeholder="ex. ml, verres, mg"></label><h3>Caractéristiques</h3>
+ ${T.fields.map((f,i)=>`<div class="card"><label>Nom<input data-k="label" data-i="${i}" value="${esc(f.label)}" placeholder="ex. Intensité, Aspect"></label>
+ <label>Genre<select data-k="kind" data-i="${i}">${K.map(([v,l])=>`<option value="${v}" ${f.kind==v?'selected':''}>${l}</option>`).join('')}</select></label>
+ ${f.kind=='scale'?`<div class="row"><label>Min<input type="number" data-k="min" data-i="${i}" value="${f.min}"></label><label>Max<input type="number" data-k="max" data-i="${i}" value="${f.max}"></label></div><div class="row"><input data-k="lo" data-i="${i}" value="${esc(f.lo)}" placeholder="Libellé du min"><input data-k="hi" data-i="${i}" value="${esc(f.hi)}" placeholder="Libellé du max"></div>`:''}
+ ${f.kind=='choice'?`<label>Choix, séparés par des virgules<input data-k="o" data-i="${i}" value="${esc(f.o)}" placeholder="ex. liquide, normal, dur"></label>`:''}
+ <div class="row"><button class="sec" data-act="rmf" data-i="${i}">Retirer</button></div></div>`).join('')}
+ <button class="sec" data-act="addf" style="width:100%">Ajouter une caractéristique</button>
+ <div class="row">${T.isNew?'':'<button class="danger" data-act="deltype">Supprimer</button>'}<button class="sec" data-act="close">Annuler</button><button id="ok" data-act="savetype">Enregistrer</button></div>`)}
+function saveType(){const n=T.name.trim();if(!n)return alert('Donne un nom au type.');
+ for(const f of T.fields){if(!f.label.trim())return alert('Chaque caractéristique doit avoir un nom.');
+  if(f.kind=='scale'&&!(f.max>f.min&&f.max-f.min<=10))return alert('Échelle « '+f.label+' » : le max doit dépasser le min, avec 11 valeurs au plus.');
+  if(f.kind=='choice'){f.opts=(f.o||'').split(',').map(s=>s.trim()).filter(Boolean);if(!f.opts.length)return alert('Ajoute au moins un choix à « '+f.label+' ».')}}
+ const o={id:T.id,name:n,color:T.color,dur:!!T.dur,unit:T.unit.trim(),fields:T.fields.map(({o,...f})=>({...f,label:f.label.trim()}))};
+ const i=S.types.findIndex(x=>x.id==o.id);i<0?S.types.push(o):S.types[i]=o;save();shut();render()}
+function dl(name,mime,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+function csv(){const L=[...new Set(S.types.flatMap(t=>t.fields.map(f=>f.label)))],q=x=>{x=String(x??'');return /[";\n\r]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+ const rows=S.entries.slice().sort((a,b)=>a.start-b.start).map(e=>{const t=typ(e.typeId)||{name:'?',fields:[]};
+  return [loc(e.start).slice(0,10),loc(e.start).slice(11),e.end?loc(e.end).replace('T',' '):'',e.end?Math.round((e.end-e.start)/6e4):'',t.name,e.qty??'',t.unit||'',...L.map(l=>{const f=t.fields.find(f=>f.label==l);return f?e.values[f.id]??'':''}),e.note].map(q).join(';')});
+ dl('logapp-'+loc(Date.now()).slice(0,10)+'.csv','text/csv;charset=utf-8','\ufeff'+[['Date','Heure','Fin','Durée (min)','Type','Quantité','Unité',...L,'Note'].map(q).join(';'),...rows].join('\r\n'))}
+document.addEventListener('click',ev=>{if(ev.target.id=='sheet')return shut();const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a=='tab'){tab=b.dataset.t;render()}else if(a=='log')openEntry(id);else if(a=='edit')openEntry(null,id);else if(a=='close')shut();
+ else if(a=='stop'){S.entries.find(x=>x.id==id).end=Date.now();save();render()}
+ else if(a=='chip'){const on=b.classList.contains('on');b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));if(!on)b.classList.add('on')}
+ else if(a=='saveentry')saveEntry();
+ else if(a=='delentry'){if(confirm('Supprimer cette entrée ?')){S.entries=S.entries.filter(x=>x.id!=cur.eid);save();shut();render()}}
+ else if(a=='newtype')openType();else if(a=='edittype')openType(id);
+ else if(a=='addf'){T.fields.push({id:uid(),label:'',kind:'scale',min:1,max:5,lo:'',hi:'',o:''});typeForm()}
+ else if(a=='rmf'){T.fields.splice(+b.dataset.i,1);typeForm()}else if(a=='savetype')saveType();
+ else if(a=='deltype'){if(confirm('Supprimer ce type et toutes ses entrées ?')){S.types=S.types.filter(x=>x.id!=T.id);S.entries=S.entries.filter(x=>x.typeId!=T.id);save();shut();render()}}
+ else if(a=='csv')csv();else if(a=='jsonx')dl('logapp-sauvegarde-'+loc(Date.now()).slice(0,10)+'.json','application/json',JSON.stringify(S));
+ else if(a=='jsoni')$('#imp').click()});
+document.addEventListener('input',ev=>{const el=ev.target,k=el.dataset.k;if(!k||!T)return;const o=el.dataset.i!=null?T.fields[+el.dataset.i]:T;
+ o[k]=el.type=='checkbox'?el.checked:el.type=='number'?+el.value:el.value;if(k=='kind')typeForm()});
+document.addEventListener('change',ev=>{if(ev.target.dataset.act=='filter'){filter=ev.target.value;render()}});
+$('#imp').addEventListener('change',ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
+ if(!Array.isArray(d.types)||!Array.isArray(d.entries))throw 0;if(confirm('Remplacer les données actuelles par cette sauvegarde ?')){S=d;save();render()}}catch(e){alert("Fichier de sauvegarde invalide.")}ev.target.value=''};r.readAsText(f)});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+navigator.storage?.persist?.();render();
+</script></body></html>
